@@ -1,0 +1,1214 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+/* The theme is a data attribute set before first paint, not the media query, so dark: follows it. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Saal Bikes, "warm boarding pass": paper-white ground, stone neutrals, ink-black actions, saffron for the selection,
+   ember only for lateness and money owed. Dark mode is coffee-black with gold actions. Each token has one job, so the
+   dark block below swaps values without touching markup:
+   page (ground), surface (panels), sunk (wells, stubs), line / line-2 (hairlines, field borders),
+   ink / ink-2 / ink-3 (text by rank), act / on-act (primary buttons), sel / sel-soft / sel-ink (the chosen thing),
+   ember / ember-soft (late, owed), ok / bad (status words), focus (keyboard rings). */
+@theme {
+  --color-page: #fbfaf8;
+  --color-surface: #ffffff;
+  --color-sunk: #f3f1ec;
+  --color-line: #ebe7e1;
+  --color-line-2: #d9d3cb;
+  --color-ink: #1c1917;
+  --color-ink-2: #57534e;
+  --color-ink-3: #6f6862;
+  --color-act: #1c1917;
+  --color-act-hover: #3a3430;
+  --color-on-act: #fffdf8;
+  --color-sel: #f59e0b;
+  --color-sel-soft: #fef3c7;
+  --color-sel-ink: #92400e;
+  --color-ember: #c2410c;
+  --color-ember-soft: #fff1e6;
+  --color-ok: #15803d;
+  --color-bad: #b91c1c;
+  --color-bad-soft: #fef2f2;
+  --color-focus: #b45309;
+
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --radius-control: 10px;
+  --radius-panel: 16px;
+
+  --shadow-card: 0 1px 2px rgb(28 25 23 / 0.05), 0 12px 32px -16px rgb(28 25 23 / 0.22);
+  --shadow-pop: 0 2px 4px rgb(28 25 23 / 0.06), 0 24px 48px -20px rgb(28 25 23 / 0.35);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-page: #17130e;
+  --color-surface: #211b14;
+  --color-sunk: #1c1711;
+  --color-line: #30281f;
+  --color-line-2: #4a3e31;
+  --color-ink: #f6f1ea;
+  --color-ink-2: #cfc4b6;
+  --color-ink-3: #a99c8c;
+  --color-act: #fbbf24;
+  --color-act-hover: #fcd34d;
+  --color-on-act: #1c1917;
+  --color-sel: #fbbf24;
+  --color-sel-soft: #3a2b10;
+  --color-sel-ink: #fcd34d;
+  --color-ember: #fb923c;
+  --color-ember-soft: #3a2214;
+  --color-ok: #4ade80;
+  --color-bad: #f87171;
+  --color-bad-soft: #3a1717;
+  --color-focus: #fbbf24;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 34px -18px rgb(0 0 0 / 0.7);
+  --shadow-pop: 0 2px 6px rgb(0 0 0 / 0.35), 0 28px 56px -22px rgb(0 0 0 / 0.85);
+}
+
+/* Self-hosted variable fonts: one file per subset carries every weight. */
+@font-face {
+  font-family: "Schibsted Grotesk";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/schibsted-grotesk-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Schibsted Grotesk";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/schibsted-grotesk-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Martian Mono";
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/fonts/martian-mono-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Martian Mono";
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/fonts/martian-mono-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@layer base {
+  html {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font:
+      400 15px/1.5 var(--font-sans),
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color-scheme: light;
+  }
+  body {
+    min-height: 100vh;
+  }
+  ::selection {
+    background: var(--color-sel);
+    color: #1c1917;
+  }
+  input,
+  textarea,
+  select {
+    caret-color: var(--color-sel);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  a {
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 1.12;
+    letter-spacing: -0.028em;
+    font-weight: 760;
+    text-wrap: balance;
+  }
+  h2 {
+    font-size: 19px;
+    line-height: 1.3;
+    letter-spacing: -0.012em;
+    font-weight: 700;
+  }
+  h3 {
+    font-weight: 700;
+  }
+  p,
+  li {
+    text-wrap: pretty;
+  }
+  /* No tabular figures outside counters: this face's tabular set also widens commas, points and colons, so
+     "₹4,218.50" and "5:00 pm" read as broken. Right alignment keeps number columns tidy. */
+  .num {
+    font-variant-numeric: lining-nums;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-line-2);
+    border-radius: 10px;
+    border: 2px solid var(--color-page);
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  @media (min-width: 768px) {
+    h1 {
+      font-size: 34px;
+    }
+  }
+}
+
+@layer components {
+  /* ---- buttons: one outlined secondary, one ink primary, one height per size */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-line-2);
+    background: transparent;
+    color: var(--color-ink);
+    font-weight: 650;
+    font-size: 15px;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 150ms,
+      border-color 150ms,
+      transform 80ms;
+  }
+  .btn:hover {
+    background: var(--color-sunk);
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .btn-pri {
+    background: var(--color-act);
+    border-color: var(--color-act);
+    color: var(--color-on-act);
+    box-shadow:
+      0 1px 1px rgb(0 0 0 / 0.08),
+      0 8px 16px -10px rgb(28 25 23 / 0.55);
+  }
+  .btn-pri:hover {
+    background: var(--color-act-hover);
+    border-color: var(--color-act-hover);
+  }
+  .btn-sm {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 14px;
+    border-radius: 8px;
+  }
+  .btn-lg {
+    min-height: 50px;
+    padding: 0 22px;
+    font-size: 16px;
+  }
+  .btn-quiet {
+    border-color: transparent;
+    color: var(--color-ink-2);
+  }
+  .btn-quiet:hover {
+    color: var(--color-ink);
+  }
+  .btn-danger {
+    color: var(--color-bad);
+  }
+  .btn-danger.btn-pri {
+    background: var(--color-bad);
+    border-color: var(--color-bad);
+    color: #fff;
+  }
+  .iconbtn {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: var(--radius-control);
+    color: var(--color-ink-2);
+    cursor: pointer;
+    transition: background-color 150ms;
+  }
+  .iconbtn:hover {
+    background: var(--color-sunk);
+    color: var(--color-ink);
+  }
+  .link {
+    font-weight: 600;
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-2);
+    cursor: pointer;
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+  .duelink {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--color-ember);
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .duelink:hover {
+    text-decoration: underline;
+  }
+
+  /* ---- fields */
+  .input {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 13px;
+    border: 1px solid var(--color-line-2);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font: inherit;
+    transition:
+      border-color 150ms,
+      box-shadow 150ms;
+  }
+  textarea.input {
+    padding: 10px 13px;
+  }
+  .input::placeholder {
+    color: var(--color-ink-3);
+  }
+  .input:hover {
+    border-color: var(--color-ink-3);
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-sel) 32%, transparent);
+  }
+  :root[data-theme="dark"] .input:focus {
+    border-color: var(--color-sel);
+  }
+  .input[aria-invalid="true"] {
+    border-color: var(--color-bad);
+  }
+  /* A field with a leading icon: the icon sits in the padding, the input keeps its own focus ring. */
+  .has-icon {
+    position: relative;
+    display: block;
+  }
+  .has-icon > svg {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--color-ink-3);
+    pointer-events: none;
+  }
+  .has-icon > .input {
+    padding-left: 40px;
+  }
+  .lbl {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 7px;
+  }
+  .hint {
+    font-size: 13px;
+    color: var(--color-ink-3);
+    margin-top: 6px;
+  }
+
+  /* ---- segmented choice (filters, lengths, chart or table) */
+  .seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    padding: 3px;
+    gap: 2px;
+    border-radius: var(--radius-control);
+    background: var(--color-sunk);
+    border: 1px solid var(--color-line);
+  }
+  .seg > button,
+  .seg > a {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 550;
+    color: var(--color-ink-2);
+    white-space: nowrap;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .seg > button:hover {
+    color: var(--color-ink);
+  }
+  .seg > [aria-pressed="true"],
+  .seg > [aria-selected="true"],
+  .seg > [aria-current="page"] {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-weight: 650;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.08),
+      inset 0 0 0 1px var(--color-line);
+  }
+  .seg .count {
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink-3);
+    font-weight: 500;
+  }
+
+  /* ---- containers */
+  .panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+  }
+  .note {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    border-radius: var(--radius-control);
+    background: var(--color-sunk);
+    font-weight: 500;
+  }
+  .note > svg {
+    flex: none;
+    margin-top: 2px;
+  }
+  .note-late {
+    background: var(--color-ember-soft);
+    color: var(--color-ember);
+  }
+  .note-bad {
+    background: var(--color-bad-soft);
+    color: var(--color-bad);
+  }
+  .note-ok {
+    background: color-mix(in oklab, var(--color-ok) 12%, var(--color-surface));
+    color: var(--color-ok);
+  }
+  .hold {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--color-sel-soft);
+    font-weight: 550;
+  }
+  .hold .clock {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--color-sel-ink);
+  }
+
+  /* ---- boards: lists with fixed columns and tabular figures */
+  .board {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+  }
+  .board th {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--color-ink-3);
+    padding: 0 14px 10px;
+    border-bottom: 1px solid var(--color-line-2);
+    white-space: nowrap;
+  }
+  .board td {
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--color-line);
+    vertical-align: middle;
+  }
+  .board tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .board tr.grp td {
+    padding: 22px 14px 8px;
+    font-weight: 700;
+    font-size: 14px;
+    border-bottom: 0;
+  }
+  .board tr.sel td {
+    background: var(--color-sel-soft);
+  }
+  .board tr.late td {
+    background: var(--color-ember-soft);
+  }
+  .board tr.sel td:first-child,
+  .board tr.late td:first-child {
+    border-radius: 10px 0 0 10px;
+  }
+  .board tr.sel td:last-child,
+  .board tr.late td:last-child {
+    border-radius: 0 10px 10px 0;
+  }
+  .board tr.open td {
+    border-bottom: 0;
+  }
+  .board tr.detail td {
+    padding-top: 0;
+  }
+  .board .r {
+    text-align: right;
+  }
+  .board tbody tr.pick {
+    cursor: pointer;
+  }
+  .board tbody tr.pick:hover td {
+    background: var(--color-sunk);
+  }
+  .board tbody tr.pick.sel:hover td {
+    background: var(--color-sel-soft);
+  }
+  .board tbody tr.pick.late:hover td {
+    background: var(--color-ember-soft);
+  }
+  .t {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  /* A board made of buttons or links (grid rows), for lists the whole row selects. */
+  .rows > * {
+    display: grid;
+    align-items: center;
+    gap: 4px 14px;
+    width: 100%;
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--color-line);
+    text-align: left;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .rows > .rows-head {
+    padding-top: 0;
+    padding-bottom: 10px;
+    border-bottom-color: var(--color-line-2);
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--color-ink-3);
+    cursor: default;
+  }
+  /* A group's own band: tinted, with room above it, so "Within 2 km" and "Further away" read as two lists */
+  .rows > .rows-grp {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 14px;
+    padding: 8px 14px;
+    background: var(--color-sunk);
+    border: 0;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13.5px;
+    cursor: default;
+  }
+  .rows > .rows-grp:first-child {
+    margin-top: 8px;
+  }
+  .rows > .rows-grp > span {
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--color-ink-3);
+  }
+  .rows > :last-child {
+    border-bottom: 0;
+  }
+  .rows > a:hover,
+  .rows > button:hover {
+    background: var(--color-sunk);
+  }
+  .rows > [aria-pressed="true"],
+  .rows > [aria-pressed="true"]:hover,
+  .rows > [aria-current="true"],
+  .rows > [aria-current="true"]:hover {
+    background: var(--color-sel-soft);
+    border-radius: 10px;
+    border-bottom-color: transparent;
+  }
+  .rows > :focus-visible {
+    outline-offset: -2px;
+    border-radius: 10px;
+  }
+
+  /* ---- status: a dot and a word */
+  .st {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 550;
+    font-size: 14px;
+    white-space: nowrap;
+    color: var(--color-ink-2);
+  }
+  .st::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--dot, var(--color-ink-3));
+  }
+  .st-ok {
+    --dot: var(--color-ok);
+  }
+  .st-go {
+    --dot: var(--color-sel);
+  }
+  .st-late {
+    --dot: var(--color-ember);
+    color: var(--color-ember);
+  }
+  .st-bad {
+    --dot: var(--color-bad);
+    color: var(--color-bad);
+  }
+  .st-off {
+    --dot: var(--color-line-2);
+  }
+
+  /* ---- Indian rental plate: yellow on black; green for electric */
+  .plate {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 5px;
+    background: #141414;
+    color: #facc15;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    box-shadow: inset 0 0 0 1px rgb(250 204 21 / 0.3);
+  }
+  .plate-ev {
+    background: #166534;
+  }
+  .plate-lg {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 14px;
+    border-radius: 7px;
+  }
+  :root[data-theme="dark"] .plate {
+    box-shadow:
+      inset 0 0 0 1px rgb(250 204 21 / 0.3),
+      0 0 0 1px var(--color-line-2);
+  }
+
+  /* ---- chips (small facts in a bar) */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 0 11px;
+    border-radius: 8px;
+    background: var(--color-sunk);
+    border: 1px solid var(--color-line);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .chip-late {
+    background: var(--color-ember-soft);
+    border-color: transparent;
+    color: var(--color-ember);
+  }
+
+  /* ---- the booking stepper */
+  .steps {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--color-line);
+    margin-bottom: 28px;
+    overflow-x: auto;
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--color-ink-3);
+    font-weight: 500;
+    padding: 5px 0;
+    white-space: nowrap;
+  }
+  .step b {
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid var(--color-line-2);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .step-done {
+    color: var(--color-ink);
+  }
+  .step-done b {
+    background: var(--color-act);
+    color: var(--color-on-act);
+    border-color: var(--color-act);
+  }
+  .step-on {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+  .step-on b {
+    background: var(--color-sel);
+    border-color: var(--color-sel);
+    color: #1c1917;
+  }
+  .stepsep {
+    width: 28px;
+    height: 1px;
+    flex: none;
+    background: var(--color-line-2);
+    margin: 0 6px;
+  }
+  .steps .aside {
+    margin-left: auto;
+    padding-left: 16px;
+    color: var(--color-ink-3);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  /* ---- the pass: labelled cells split by perforations, a stub for the code */
+  .pass {
+    display: grid;
+    grid-template-columns: 1fr;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-2);
+    border-radius: 18px;
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    position: relative;
+  }
+  .pass-body {
+    padding: 24px 22px;
+    min-width: 0;
+  }
+  .cells {
+    display: grid;
+    gap: 18px 24px;
+  }
+  .cell small {
+    display: block;
+    color: var(--color-ink-3);
+    font-size: 13px;
+    margin-bottom: 3px;
+  }
+  .cell b {
+    font-weight: 650;
+    font-size: 16px;
+  }
+  .cell .big {
+    display: block;
+    font-size: 38px;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  .perf {
+    border-top: 2px dashed var(--color-line-2);
+    margin: 22px 0;
+  }
+  .stub {
+    position: relative;
+    border-top: 2px dashed var(--color-line-2);
+    background: var(--color-sunk);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 26px 20px;
+    text-align: center;
+  }
+  .stub::before,
+  .stub::after {
+    content: "";
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--color-page);
+    border: 1px solid var(--color-line-2);
+    top: -13px;
+  }
+  .stub::before {
+    left: -13px;
+  }
+  .stub::after {
+    right: -13px;
+  }
+  .code {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 0.04em;
+  }
+  @media (min-width: 768px) {
+    .pass {
+      grid-template-columns: 1fr 240px;
+    }
+    .pass-body {
+      padding: 30px 34px;
+    }
+    .cell .big {
+      font-size: 46px;
+    }
+    .stub {
+      border-top: 0;
+      border-left: 2px dashed var(--color-line-2);
+    }
+    .stub::before,
+    .stub::after {
+      left: -13px;
+      right: auto;
+    }
+    .stub::before {
+      top: -13px;
+    }
+    .stub::after {
+      top: auto;
+      bottom: -13px;
+    }
+  }
+
+  /* The desk's paid stamp. It lands once, the first time the pass is shown after paying; otherwise it is just there. */
+  .stamp {
+    display: inline-grid;
+    place-items: center;
+    padding: 6px 12px;
+    border: 2px solid var(--color-sel-ink);
+    border-radius: 8px;
+    color: var(--color-sel-ink);
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    line-height: 1.15;
+    transform: rotate(-8deg);
+  }
+  .stamp small {
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+  .stamp-land {
+    animation: stamp-land 520ms var(--ease-out-expo) 350ms both;
+  }
+  .pass-land {
+    animation: pass-press 520ms var(--ease-out-expo) 350ms both;
+  }
+  @keyframes stamp-land {
+    from {
+      opacity: 0;
+      transform: rotate(-16deg) scale(1.9);
+      filter: blur(2px);
+    }
+    to {
+      opacity: 1;
+      transform: rotate(-8deg) scale(1);
+      filter: blur(0);
+    }
+  }
+  @keyframes pass-press {
+    0%,
+    40% {
+      transform: none;
+    }
+    55% {
+      transform: translateY(2px) scale(0.995);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stamp-land,
+    .pass-land {
+      animation: none;
+    }
+  }
+
+  /* ---- progress timeline */
+  .tl {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .tl li {
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    gap: 12px;
+    padding: 0 0 18px;
+    position: relative;
+  }
+  .tl li::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    top: 22px;
+    bottom: 0;
+    width: 2px;
+    background: var(--color-line);
+  }
+  .tl li:last-child {
+    padding-bottom: 0;
+  }
+  .tl li:last-child::before {
+    display: none;
+  }
+  .tl .k {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--color-act);
+    color: var(--color-on-act);
+  }
+  .tl .k-next {
+    background: var(--color-sel);
+    color: #1c1917;
+  }
+  .tl .k-todo {
+    background: var(--color-surface);
+    border: 2px solid var(--color-line-2);
+  }
+  .tl .k-bad {
+    background: var(--color-bad);
+    color: #fff;
+  }
+
+  /* ---- receipt rows */
+  .rc {
+    display: grid;
+    gap: 10px;
+  }
+  .rl {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .rl > :last-child {
+    text-align: right;
+  }
+  .rl-tot {
+    font-weight: 750;
+    font-size: 20px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-line-2);
+  }
+
+  /* ---- switch */
+  .switch {
+    width: 44px;
+    height: 26px;
+    border-radius: 13px;
+    background: var(--color-line-2);
+    position: relative;
+    flex: none;
+    cursor: pointer;
+    transition: background-color 150ms;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    transition: left 180ms var(--ease-out-expo);
+  }
+  .switch[aria-checked="true"] {
+    background: var(--color-act);
+  }
+  .switch[aria-checked="true"]::after {
+    left: 21px;
+    background: var(--color-on-act);
+  }
+  .switch:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /* ---- vehicle picker options */
+  .pop {
+    position: absolute;
+    z-index: 40;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-2);
+    border-radius: 14px;
+    box-shadow: var(--shadow-pop);
+    padding: 6px;
+  }
+  .opt {
+    display: grid;
+    grid-template-columns: 40px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 11px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .opt[data-active="true"] {
+    background: var(--color-sunk);
+  }
+  .opt[aria-selected="true"] {
+    background: var(--color-sel-soft);
+  }
+  .opt[aria-disabled="true"] {
+    cursor: default;
+    color: var(--color-ink-3);
+  }
+  .opt[aria-disabled="true"] .vic {
+    opacity: 0.45;
+  }
+  .vic {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: var(--color-sunk);
+    color: var(--color-ink);
+  }
+  .opt[aria-selected="true"] .vic {
+    background: var(--color-surface);
+  }
+
+  /* ---- states */
+  .skeleton {
+    border-radius: var(--radius-control);
+    background: linear-gradient(90deg, var(--color-sunk), var(--color-line), var(--color-sunk));
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: none;
+    }
+  }
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 28px;
+    border-radius: var(--radius-panel);
+    border: 1px dashed var(--color-line-2);
+  }
+  .empty > svg {
+    color: var(--color-ink-3);
+    margin-bottom: 6px;
+  }
+  .empty p {
+    color: var(--color-ink-2);
+    max-width: 52ch;
+  }
+  .empty .btn {
+    margin-top: 10px;
+  }
+
+  .numlist {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 8px;
+    color: var(--color-ink-2);
+    max-width: 66ch;
+  }
+  .numlist b {
+    color: var(--color-ink);
+  }
+
+  /* Chart tooltips (Recharts renders this component; the default box is never used) */
+  .tip {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-2);
+    border-radius: 10px;
+    box-shadow: var(--shadow-pop);
+    padding: 8px 11px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .tip b {
+    font-size: 15px;
+  }
+
+  .skip {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 100;
+    background: var(--color-act);
+    color: var(--color-on-act);
+    padding: 10px 14px;
+    border-radius: var(--radius-control);
+    font-weight: 650;
+    text-decoration: none;
+  }
+  .skip:focus {
+    top: 12px;
+  }
+}
+
+/* Charts: Recharts writes colours as SVG attributes; these keep its axes and grid on the palette. */
+.recharts-cartesian-grid line {
+  stroke: var(--color-line);
+}
+.recharts-cartesian-axis-line,
+.recharts-cartesian-axis-tick-line {
+  stroke: var(--color-line-2);
+}
+.recharts-cartesian-axis-tick-value {
+  fill: var(--color-ink-3);
+  font-size: 12px;
+}
+.recharts-wrapper:focus,
+.recharts-surface:focus {
+  outline: none;
+}
+
+/* Leaflet: keep the map under the app's drawers, and dress its controls in the palette. */
+.leaflet-container {
+  isolation: isolate;
+  z-index: 0;
+  font-family: var(--font-sans);
+  background: var(--color-sunk);
+}
+.leaflet-control-attribution.leaflet-control {
+  background: var(--color-surface);
+  color: var(--color-ink-2);
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 5px 0 0 0;
+}
+.leaflet-control-attribution a {
+  color: inherit;
+}
+.leaflet-bar a {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-color: var(--color-line);
+}
+.leaflet-bar a:hover {
+  background: var(--color-sunk);
+}
+.leaflet-tooltip {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line-2);
+  border-radius: 8px;
+  box-shadow: var(--shadow-pop);
+  font-size: 13px;
+  padding: 6px 9px;
+}
+.leaflet-tooltip-top::before {
+  border-top-color: var(--color-line-2);
+}
+/* The picture-tile fallback only comes light; in the dark theme it is turned to warm night tones. */
+:root[data-theme="dark"] .leaflet-tile-pane img.leaflet-tile {
+  filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.92) sepia(0.25);
+}
+.ride-pin {
+  background: none;
+  border: 0;
+}
+
+/* The page frame. Layout sets these to the height of its header, tab bar and main's padding (keep them in step), so
+   a page that should fit the window can take exactly the rest: `lg:fit`, or `fit` at every size. */
+.frame {
+  --frame-top: calc(5rem + 1px); /* 3.5rem header and its 1px rule + 1.5rem padding */
+  --frame-bottom: 1.5rem;
+}
+.frame.tabs {
+  --frame-bottom: 5.5rem; /* 4rem tab bar + 1.5rem */
+}
+.frame.tabs.ridebar {
+  --frame-bottom: 9.5rem; /* and the ride bar above it */
+}
+@media (min-width: 48rem) {
+  .frame,
+  .frame.tabs,
+  .frame.tabs.ridebar {
+    --frame-top: calc(6rem + 1px); /* 4rem header and its rule + 2rem */
+    --frame-bottom: 2rem;
+  }
+  .frame.ops {
+    --frame-top: 2rem; /* staff and admin have a sidebar, no header */
+  }
+}
+@utility fit {
+  height: calc(100dvh - var(--frame-top) - var(--frame-bottom));
+  min-height: 30rem;
+}
